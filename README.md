@@ -19,8 +19,11 @@ Compatible with ESP32, RP2040/RP2350 and Arduino-compatible platforms.
 - 12-bit light reading (`0` to `4095`), updated by the firmware every 20 ms
 - Raw and inverted readings, each as a raw count or a `0-100%` percentage
 - I2C address scan and reassignment (`0x08` to `0x77`)
+- Averaging window selection and read-back (`setAveraging`, `readAveraging`: 1, 4, 8, 16 or 24 samples)
+- Built-in indicator LED control (`ledOn`, `ledOff`, `ledPulse`)
+- Indicator pulse time (`setPulseTime`, `readPulseTime`: 25 to 1000 ms in 25 ms steps)
 - Bus recovery (`beginRecovered`) for a slave left mid-transaction
-- Ready-to-use examples for Serial output, the serial plotter, and address management
+- Ready-to-use examples for Serial output, the serial plotter, the indicator LED, and address management
 - Supports custom I2C pins
 
 ---
@@ -95,12 +98,37 @@ void loop() {
 
 ---
 
+# Indicator LED
+
+The GT36537 node has a built-in indicator LED that can be driven over I2C.
+
+| Function | Description |
+|---|---|
+| `ledOn()` | Turns the LED on and leaves it on. |
+| `ledOff()` | Turns the LED off. |
+| `ledPulse()` | Lights the LED for the stored pulse time, then turns it off by itself. Returns `false` while a previous pulse is still running. |
+| `setPulseTime(ms)` | Sets the pulse duration, 25 to 1000 ms in 25 ms steps. It is stored in the device and kept after a power cycle. |
+| `readPulseTime(ms)` | Reads the stored pulse duration. |
+
+Each function returns `true` only when the device acknowledges the command.
+The device does not report whether the LED is lit, so there is no state
+read-back.
+
+```cpp
+sensor.setPulseTime(200);   // 200 ms pulses
+sensor.ledPulse();          // blink once
+sensor.ledOn();             // stay on
+sensor.ledOff();
+```
+
+---
+
 # Wiring Example
 
 | GT36537 node | MCU |
 |---|---|
-| SDA | SDA (GPIO6 on ESP32, GPIO12 on RP2040) |
-| SCL | SCL (GPIO7 on ESP32, GPIO13 on RP2040) |
+| SDA | SDA (GPIO6 on ESP32, GPIO24 on RP2040/RP2350 Wire) |
+| SCL | SCL (GPIO7 on ESP32, GPIO25 on RP2040/RP2350 Wire) |
 | VCC | 3.3V |
 | GND | GND |
 
@@ -150,9 +178,13 @@ DevLab_GT36537/
 │   ├── i2c/
 │   │   ├── changeAddress/
 │   │   └── i2c_scanner/
+│   ├── led/
+│   │   └── userLed/
 │   └── light/
 │       ├── serialLightRead/
 │       ├── serialLightReadInverted/
+│       ├── serialLightAveraging/
+│       ├── serialLightAveragingInverted/
 │       └── serialLightRawPlot/
 ├── src/
 │   ├── DevLab_GT365xx.h

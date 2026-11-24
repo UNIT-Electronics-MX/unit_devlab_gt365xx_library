@@ -18,9 +18,9 @@
 #include <DevLab_GT365xx.h>
 
 #if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
-  #define I2C_BUS Wire1
-  constexpr int SDA_PIN = 12;
-  constexpr int SCL_PIN = 13;
+  #define I2C_BUS Wire
+  constexpr int SDA_PIN = 24;
+  constexpr int SCL_PIN = 25;
 #elif defined(ARDUINO_ARCH_ESP32)
   #define I2C_BUS Wire
   constexpr int SDA_PIN = 6;

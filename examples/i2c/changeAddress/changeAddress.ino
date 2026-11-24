@@ -16,9 +16,9 @@
 #include <DevLab_I2C_Orchestrator.h>
 
 #if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
-TwoWire &i2cBus = Wire1;
-constexpr int SDA_PIN = 12;
-constexpr int SCL_PIN = 13;
+TwoWire &i2cBus = Wire;
+constexpr int SDA_PIN = 24;
+constexpr int SCL_PIN = 25;
 #elif defined(ARDUINO_ARCH_ESP32)
 TwoWire &i2cBus = Wire;
 constexpr int SDA_PIN = 6;

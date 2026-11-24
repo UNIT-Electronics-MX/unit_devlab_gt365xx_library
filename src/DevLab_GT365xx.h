@@ -29,6 +29,49 @@ public:
     bool readPercentage(float &percentage);
     bool readInvertRaw(uint16_t &invertedValue);
     bool readInvertPercentage(float &percentage);
+
+    /**
+     * Selects how many 20 ms ADC samples the device averages (moving window).
+     * Accepted values: 1, 4, 8, 16 or 24. The value is stored in the device and
+     * kept after a power cycle, so call it as an occasional configuration step.
+     * Storing a new window clears the device's average, which refills at one
+     * sample per 20 ms. With waitForFill = true the call blocks for
+     * samples * 20 ms so the next reading is already a full average.
+     */
+    bool setAveraging(uint8_t samples, bool waitForFill = true);
+
+    /** Reads the active averaging window (1, 4, 8, 16 or 24 samples). */
+    bool readAveraging(uint8_t &samples);
+
+    /**
+     * Sets the duration of the built-in indicator pulse, in milliseconds.
+     * Accepted values: 25 to 1000 in steps of 25 (other values return false).
+     * The value is stored in the device and kept after a power cycle.
+     */
+    bool setPulseTime(uint16_t milliseconds);
+
+    /** Reads the stored pulse duration in milliseconds (25 to 1000). */
+    bool readPulseTime(uint16_t &milliseconds);
+
+    /**
+     * Built-in indicator LED (PB5). Each call returns true only when the
+     * device acknowledges the command. The device cannot report whether the
+     * LED is currently lit, so there is no state read-back.
+     */
+
+    /** Turns the indicator LED on and leaves it on. */
+    bool ledOn();
+
+    /** Turns the indicator LED off. */
+    bool ledOff();
+
+    /**
+     * Lights the indicator LED for the stored pulse time (see setPulseTime)
+     * and turns it off by itself. Returns false while a previous pulse is
+     * still running.
+     */
+    bool ledPulse();
+
     bool busReady() const { return _busReady; }
     bool isConnected() const { return _verified; }
     const DevLabDDP::DeviceInfo &deviceInfo() const { return _info; }
@@ -41,6 +84,23 @@ public:
     DevLab_I2C_Orchestrator _bus;
     DevLabDDP::Master _ddp;
     static constexpr uint16_t _kAdcResponseDelayMs = 2U;
+    static constexpr uint16_t _kConfigReadDelayMs = 5U;
+    static constexpr uint16_t _kStageAckDelayMs = 10U;
+    static constexpr uint16_t _kStoreAckDelayMs = 20U;
+    static constexpr uint16_t _kLedAckDelayMs = 2U;
+    static constexpr uint32_t _kAdcSampleIntervalMs = 20U;
+    static constexpr uint16_t _kPulseUnitMs = 25U;
+    static constexpr uint16_t _kPulseUnitsMin = 1U;
+    static constexpr uint16_t _kPulseUnitsMax = 40U;
+
+    // Two-step DDP setter: the selector is acknowledged first, then the value
+    // is written and acknowledged again once the device has stored it.
+    bool writeStagedValue(uint8_t selector, uint8_t value, uint8_t ackCode);
+    static bool validAveraging(uint8_t samples);
+
+    // Sends a one-byte LED command and checks the acknowledgement code.
+    bool sendLedCommand(uint8_t command, uint8_t ackCode);
+
     uint8_t _address;
     uint32_t _clock;
     bool _busReady = false;

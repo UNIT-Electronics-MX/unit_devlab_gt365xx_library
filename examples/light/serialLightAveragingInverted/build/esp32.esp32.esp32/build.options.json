@@ -1,0 +1,9 @@
+{
+  "additionalFiles": "",
+  "compiler.optimization_flags": "-Os",
+  "customBuildProperties": "",
+  "fqbn": "esp32:esp32:esp32",
+  "hardwareFolders": "/home/jonathan/.arduino15/packages/esp32/hardware/esp32/3.3.12,/home/jonathan/.arduino15/packages/esp32/hardware/esp32/3.3.12",
+  "otherLibrariesFolders": "/home/jonathan/Arduino/libraries",
+  "sketchLocation": "/home/jonathan/Documentos/Docs/libraries/atom/unit_devlab_gt365xx_library/examples/light/serialLightAveragingInverted"
+}
