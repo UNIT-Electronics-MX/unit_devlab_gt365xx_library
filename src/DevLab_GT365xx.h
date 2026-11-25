@@ -15,6 +15,10 @@
 #include "DevLabDDPConsole.h"
 #include "DevLab_I2C_Orchestrator.h"
 
+#ifndef CMD_USRLED_ON
+#error "DevLab_GT365xx requires a newer DevLabDDP (user LED commands). Update DevLabDDP in the Library Manager."
+#endif
+
 
 class DevLab_GT365xx 
 {

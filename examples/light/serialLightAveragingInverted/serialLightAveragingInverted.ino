@@ -84,6 +84,8 @@ void applyAveraging(uint8_t samples) {
 
 void setup() {
   Serial.begin(115200);
+  // Wait 3 s so the Serial monitor can attach before the sensor status is printed.
+  delay(3000U);
   Serial.setTimeout(50);   // Keeps parseInt() from stalling the readings.
 
   sensor.beginRecovered(SDA_PIN, SCL_PIN);

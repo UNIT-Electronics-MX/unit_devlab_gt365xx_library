@@ -47,6 +47,8 @@ DevLab_I2C_Orchestrator bus(I2C_BUS, I2C_FREQ);
 
 void setup() {
   Serial.begin(115200);
+  // Wait 3 s so the Serial monitor can attach before the sensor status is printed.
+  delay(3000U);
 
   bus.begin(SDA_PIN, SCL_PIN);
 

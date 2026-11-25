@@ -100,10 +100,8 @@ static void handleCommand(String line) {
 
 void setup() {
   Serial.begin(115200);
-  // Give the Serial monitor time to attach so the startup message is not lost.
-  const uint32_t serialWaitStart = millis();
-  while (!Serial && millis() - serialWaitStart < 3000U) {
-  }
+  // Wait 3 s so the Serial monitor can attach before the sensor status is printed.
+  delay(3000U);
 
   sensor.beginRecovered(SDA_PIN, SCL_PIN);
   if (!sensor.busReady()) {

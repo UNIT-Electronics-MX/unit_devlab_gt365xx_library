@@ -137,13 +137,13 @@ bool DevLab_GT365xx::sendLedCommand(uint8_t command, uint8_t ackCode) {
 }
 
 bool DevLab_GT365xx::ledOn() {
-    return sendLedCommand(CMD_RELAY_ON, RESP_RELAY_ON);
+    return sendLedCommand(CMD_USRLED_ON, RESP_USRLED_ON);
 }
 
 bool DevLab_GT365xx::ledOff() {
-    return sendLedCommand(CMD_RELAY_OFF, RESP_RELAY_OFF);
+    return sendLedCommand(CMD_USRLED_OFF, RESP_USRLED_OFF);
 }
 
 bool DevLab_GT365xx::ledPulse() {
-    return sendLedCommand(CMD_RELAY_TOGGLE, RESP_RELAY_TOGGLE);
+    return sendLedCommand(CMD_USRLED_TOGGLE, RESP_USRLED_TOGGLE);
 }

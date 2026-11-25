@@ -47,6 +47,8 @@ DevLab_GT365xx sensor(I2C_BUS, SENSOR_ADDRESS, I2C_FREQ);
 
 void setup() {
   Serial.begin(115200);
+  // Wait 3 s so the Serial monitor can attach before the sensor status is printed.
+  delay(3000U);
 
   sensor.beginRecovered(SDA_PIN, SCL_PIN);
   if (!sensor.busReady()) {

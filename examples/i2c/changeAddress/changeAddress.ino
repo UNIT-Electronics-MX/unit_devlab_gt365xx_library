@@ -134,8 +134,18 @@ void processCommand(String line) {
 
 void setup() {
   Serial.begin(115200);
-  delay(500U);
+  // Wait 3 s so the Serial monitor can attach before the sensor status is printed.
+  delay(3000U);
+#if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
+  // arduino-pico has no Wire.begin(sda, scl): assign the pins first.
+  i2cBus.setSDA(SDA_PIN);
+  i2cBus.setSCL(SCL_PIN);
+  i2cBus.begin();
+#elif defined(ARDUINO_ARCH_AVR)
+  i2cBus.begin();  // fixed I2C pins
+#else
   i2cBus.begin(SDA_PIN, SCL_PIN);
+#endif
   i2cBus.setClock(400000U);
   printHelp();
   scanBus();
