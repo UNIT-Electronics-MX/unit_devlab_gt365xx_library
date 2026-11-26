@@ -46,7 +46,7 @@
 #endif
 
 constexpr uint32_t I2C_FREQ = 400000UL;
-constexpr uint8_t SENSOR_ADDRESS = 0x26U;
+constexpr uint8_t SENSOR_ADDRESS = DevLab_GT365xx::kFactoryAddress;
 
 DevLab_GT365xx sensor(I2C_BUS, SENSOR_ADDRESS, I2C_FREQ);
 
@@ -109,8 +109,9 @@ void setup() {
     return;
   }
 
-  if (!sensor.isConnected()) {
-    Serial.println("ERROR: expected GT36537 DDP device ID 0x0106 at 0x26");
+  // Also finds a single sensor whose address was changed.
+  if (!sensor.locate()) {
+    Serial.println("ERROR: no GT36537 found, or several (set SENSOR_ADDRESS)");
     return;
   }
 
@@ -126,7 +127,7 @@ void loop() {
       if (sensor.isConnected()) {
         handleCommand(line);
       } else if (line.length() > 0) {
-        Serial.println("ERROR: GT36537 not verified at startup, reset the board after fixing the wiring");
+        Serial.println("ERROR: GT36537 not verified");
       }
       line = "";
     } else {

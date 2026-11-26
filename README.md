@@ -1,4 +1,4 @@
-# DevLab_GT36537
+# DevLab_GT365xx
 
 Arduino library for the GT36537 light sensor (LDR) using the DevLab Device
 Protocol (DDP) over I2C.
@@ -18,7 +18,9 @@ Compatible with ESP32, RP2040/RP2350 and Arduino-compatible platforms.
 - Device identification (Device ID `0x0106`) before any read or write
 - 12-bit light reading (`0` to `4095`), updated by the firmware every 20 ms
 - Raw and inverted readings, each as a raw count or a `0-100%` percentage
-- I2C address scan and reassignment (`0x08` to `0x77`)
+- I2C address reassignment (`0x08` to `0x77`) and factory address restore (`changeAddress`, `resetFactoryAddress`)
+- Sensor search when its address is unknown (`locate`, `findDevices`)
+- Several sensors on the same bus, each with its own address
 - Averaging window selection and read-back (`setAveraging`, `readAveraging`: 1, 4, 8, 16 or 24 samples)
 - Built-in indicator LED control (`ledOn`, `ledOff`, `ledPulse`)
 - Indicator pulse time (`setPulseTime`, `readPulseTime`: 25 to 1000 ms in 25 ms steps)
@@ -45,7 +47,7 @@ Compatible with ESP32, RP2040/RP2350 and Arduino-compatible platforms.
 2. Go to:
 
 ```text
-Sketch -> Library Manager -> Search DevLab_GT36537...
+Sketch -> Library Manager -> Search DevLab_GT365xx...
 ```
 
 3. Click on Install (the `DevLabDDP` dependency is installed with it)
@@ -64,15 +66,14 @@ Sketch -> Library Manager -> Search DevLab_GT36537...
 #define SDA_PIN 6
 #define SCL_PIN 7
 
-constexpr uint8_t SENSOR_ADDRESS = 0x26U;
-
-DevLab_GT365xx sensor(Wire, SENSOR_ADDRESS);
+DevLab_GT365xx sensor(Wire);   // factory address 0x26
 
 void setup() {
   Serial.begin(115200);
 
   sensor.beginRecovered(SDA_PIN, SCL_PIN);
-  if (!sensor.busReady() || !sensor.isConnected()) {
+  // Also finds a single sensor whose address was changed.
+  if (!sensor.locate()) {
     Serial.println("GT36537 initialization failed.");
     while (1);
   }
@@ -123,6 +124,109 @@ sensor.ledOff();
 
 ---
 
+# I2C Address
+
+Every sensor ships at `0x26` (`DevLab_GT365xx::kFactoryAddress`), which is also
+the default address of the class. A new address is stored inside the sensor and
+is kept after a power cycle.
+
+| Function | Description |
+|---|---|
+| `address()` | Returns the address the object talks to. |
+| `setAddress(addr)` | Makes the object talk to `addr` (`0x08` to `0x77`). The sensor is not modified. Returns `true` when a GT36537 is verified there; the object keeps `addr` even when it returns `false`. |
+| `locate()` | Connects to the sensor even if its address was changed. |
+| `changeAddress(addr)` | Stores a new address in the sensor and updates the object. |
+| `resetFactoryAddress()` | Restores `0x26` in the sensor and updates the object. |
+| `findDevices(list, maxCount)` | Writes the addresses of the GT36537 sensors on the bus into `list` and returns how many were written. |
+
+The bus must be started (`begin` or `beginRecovered`) before using them.
+
+## locate()
+
+1. Tries the current address of the object. If the sensor is there, it returns
+   `true` without searching.
+2. Otherwise it searches the bus. If exactly one GT36537 answers, the object
+   adopts its address and returns `true`.
+3. With no sensor, or more than one, it returns `false` and the address of the
+   object does not change.
+
+```cpp
+sensor.beginRecovered(SDA_PIN, SCL_PIN);
+if (sensor.locate()) {
+  Serial.println(sensor.address(), HEX);
+}
+```
+
+The search sends a DDP identification query to every device that answers on the
+bus.
+
+## changeAddress()
+
+Returns `false`, leaving the sensor unchanged, when the address is out of range,
+the sensor is not connected, or another connected device already answers at the
+new address.
+
+```cpp
+if (sensor.changeAddress(0x2A)) {
+  // The sensor and the object now use 0x2A.
+}
+```
+
+## resetFactoryAddress()
+
+Sends the DDP factory reset command, restarts the sensor and verifies it at
+`0x26`. Only the address is restored: the averaging window and the pulse time are
+kept. The call blocks for about 0.4 s. It returns `false` when the sensor is not
+connected or another device already uses `0x26`.
+
+```cpp
+if (sensor.resetFactoryAddress()) {
+  // The sensor is back at 0x26.
+}
+```
+
+## Several sensors on one bus
+
+Each sensor needs its own address. Two sensors at the same address answer at the
+same time and mix their data, and no error is reported.
+
+1. Connect only the first sensor and change its address, for example to `0x2A`.
+2. Connect the second sensor, which stays at `0x26`.
+3. Create one object per address and do not call `locate()`.
+
+```cpp
+DevLab_GT365xx sensorA(Wire, 0x2A);
+DevLab_GT365xx sensorB(Wire, 0x26);
+
+void setup() {
+  sensorA.beginRecovered(SDA_PIN, SCL_PIN);
+  // The bus is already running: restart it.
+  sensorB.beginRecovered(SDA_PIN, SCL_PIN, 20000, true);
+}
+```
+
+---
+
+# Examples
+
+| Example | Baud | What it does |
+|---|---:|---|
+| `light/serialLightRead` | 9600 | Prints the reading and its percentage. |
+| `light/serialLightReadInverted` | 9600 | Prints the inverted reading and its percentage. |
+| `light/serialLightRawPlot` | 115200 | Prints one raw count per line for a plotter. |
+| `light/serialLightAveraging` | 115200 | Selects the averaging window and prints the reading. |
+| `light/serialLightAveragingInverted` | 115200 | Same, with the inverted reading. |
+| `led/userLed` | 115200 | Controls the indicator LED and its pulse time. |
+| `i2c/sensorChangeAddress` | 115200 | Changes, restores and searches the sensor address, and remembers it in the master. |
+| `i2c/twoSensors` | 115200 | Reads two sensors on the same bus. |
+| `i2c/changeAddress` | 115200 | Scans the bus and changes the address using `DevLabDDP` directly. |
+| `i2c/i2c_scanner` | 115200 | Lists the addresses that answer on the bus. |
+
+The `light` and `led` examples call `locate()`, so they work with one sensor at
+any address.
+
+---
+
 # Wiring Example
 
 | GT36537 node | MCU |
@@ -166,18 +270,20 @@ little-endian `uint16`:
 | `0x80` | `CMD_GT36537_RAW` |
 
 The factory I2C address is `0x26` and can be changed with the
-`i2c/changeAddress` example.
+`i2c/sensorChangeAddress` example.
 
 ---
 
 # Folder Structure
 
 ```text
-DevLab_GT36537/
+DevLab_GT365xx/
 ├── examples/
 │   ├── i2c/
 │   │   ├── changeAddress/
-│   │   └── i2c_scanner/
+│   │   ├── i2c_scanner/
+│   │   ├── sensorChangeAddress/
+│   │   └── twoSensors/
 │   ├── led/
 │   │   └── userLed/
 │   └── light/
@@ -200,8 +306,8 @@ DevLab_GT36537/
 
 | Parameter | Value |
 |---|---|
-| Library Name | DevLab_GT36537 |
-| Version | 1.0.0 |
+| Library Name | DevLab_GT365xx |
+| Version | 1.1.0 |
 | Communication | I2C (DDP 1.0) |
 | Device ID | `0x0106` |
 | Architecture | Cross-platform |

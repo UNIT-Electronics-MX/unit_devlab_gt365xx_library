@@ -41,7 +41,7 @@
 #endif
 
 constexpr uint32_t I2C_FREQ = 400000UL;
-constexpr uint8_t SENSOR_ADDRESS = 0x26U;
+constexpr uint8_t SENSOR_ADDRESS = DevLab_GT365xx::kFactoryAddress;
 constexpr uint32_t READ_INTERVAL_MS = 250U;
 
 DevLab_GT365xx sensor(I2C_BUS, SENSOR_ADDRESS, I2C_FREQ);
@@ -57,8 +57,9 @@ void setup() {
     return;
   }
 
-  if (!sensor.isConnected()) {
-    Serial.println("ERROR: expected GT36537 DDP device ID 0x0106 at 0x26");
+  // Also finds a single sensor whose address was changed.
+  if (!sensor.locate()) {
+    Serial.println("ERROR: no GT36537 found, or several (set SENSOR_ADDRESS)");
     return;
   }
 

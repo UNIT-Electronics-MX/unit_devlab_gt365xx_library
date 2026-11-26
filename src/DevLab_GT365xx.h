@@ -23,7 +23,10 @@
 class DevLab_GT365xx 
 {
 public:
-    explicit DevLab_GT365xx(TwoWire &wire = Wire, uint8_t address = 0x26U, uint32_t clock = 400000UL)
+    /** I2C address of the sensor as shipped, and after resetFactoryAddress(). */
+    static constexpr uint8_t kFactoryAddress = 0x26U;
+
+    explicit DevLab_GT365xx(TwoWire &wire = Wire, uint8_t address = kFactoryAddress, uint32_t clock = 400000UL)
     : _bus(wire, clock), _ddp(_bus, DevLabDDP::DEVICE_GT36537), _address(address), _clock(clock) {}
 
     bool begin();
@@ -76,13 +79,44 @@ public:
      */
     bool ledPulse();
 
+
     bool busReady() const { return _busReady; }
-    bool isConnected() const { return _verified; }
+    bool isConnected() { return ensureVerified(); }
     const DevLabDDP::DeviceInfo &deviceInfo() const { return _info; }
     void printInfo(Print &out = Serial) const;
 
+
+    /* I2C address management */
+
+    /** Address this object currently talks to. */
+    uint8_t address() const{return _address;};
+
+    /** Talks to the sensor at another address. Does not change the sensor. */
+    bool setAddress(uint8_t address);
+
+    /**
+     * Connects to the sensor even if its address was changed: tries the current
+     * address first and otherwise searches the bus. Returns false when no
+     * sensor, or more than one, is found. Do not use it with several sensors
+     * on the same bus; give each object its own address instead.
+     */
+    bool locate();
+
+    /** Stores a new address (0x08..0x77) in the sensor. */
+    bool changeAddress(uint8_t newAddress);
+
+    /**
+     * Restores kFactoryAddress and restarts the sensor. Other settings are
+     * kept. Returns false if another device already uses that address.
+     */
+    bool resetFactoryAddress();
+
+    /** Writes the addresses of the GT36537 sensors on the bus into list. */
+    uint8_t findDevices(uint8_t *list, uint8_t maxCount);
+
     DevLabDDP::Master &protocol() { return _ddp; }
     DevLab_I2C_Orchestrator &bus() { return _bus; }
+
 
     private:
     DevLab_I2C_Orchestrator _bus;
@@ -92,6 +126,8 @@ public:
     static constexpr uint16_t _kStageAckDelayMs = 10U;
     static constexpr uint16_t _kStoreAckDelayMs = 20U;
     static constexpr uint16_t _kLedAckDelayMs = 2U;
+    static constexpr uint16_t _kFactoryResetDelayMs = 100U;
+    static constexpr uint16_t _kRestartDelayMs = 300U;
     static constexpr uint32_t _kAdcSampleIntervalMs = 20U;
     static constexpr uint16_t _kPulseUnitMs = 25U;
     static constexpr uint16_t _kPulseUnitsMin = 1U;
@@ -105,6 +141,8 @@ public:
     // Sends a one-byte LED command and checks the acknowledgement code.
     bool sendLedCommand(uint8_t command, uint8_t ackCode);
 
+    bool ensureVerified();
+    uint32_t _lastVerifyMs = 0;
     uint8_t _address;
     uint32_t _clock;
     bool _busReady = false;

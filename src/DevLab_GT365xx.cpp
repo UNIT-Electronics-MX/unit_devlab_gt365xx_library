@@ -38,7 +38,7 @@ void DevLab_GT365xx::printInfo(Print &out) const {
 }
 
 bool DevLab_GT365xx::readRaw(uint16_t &rawValue) {
-    if (!_verified) return false;
+    if (!ensureVerified()) return false;
 
     uint8_t bytes[2];
     if (!_ddp.readCommand(_address, CMD_READ_ADC0, bytes, 2U,_kAdcResponseDelayMs)) {
@@ -90,7 +90,7 @@ bool DevLab_GT365xx::writeStagedValue(uint8_t selector, uint8_t value, uint8_t a
 }
 
 bool DevLab_GT365xx::setAveraging(uint8_t samples, bool waitForFill) {
-    if (!_verified || !validAveraging(samples)) return false;
+    if (!ensureVerified() || !validAveraging(samples)) return false;
     if (!writeStagedValue(CMD_SET_ADC_AVERAGING, samples, RESP_ADC_AVERAGING_SET)) {
         return false;
     }
@@ -99,7 +99,7 @@ bool DevLab_GT365xx::setAveraging(uint8_t samples, bool waitForFill) {
 }
 
 bool DevLab_GT365xx::readAveraging(uint8_t &samples) {
-    if (!_verified) return false;
+    if (!ensureVerified()) return false;
     uint8_t value = 0U;
     if (!_ddp.readCommand(_address, CMD_GET_ADC_AVERAGING, &value, 1U, _kConfigReadDelayMs) ||
         !validAveraging(value)) {
@@ -110,14 +110,14 @@ bool DevLab_GT365xx::readAveraging(uint8_t &samples) {
 }
 
 bool DevLab_GT365xx::setPulseTime(uint16_t milliseconds) {
-    if (!_verified || milliseconds % _kPulseUnitMs != 0U) return false;
+    if (!ensureVerified() || milliseconds % _kPulseUnitMs != 0U) return false;
     const uint16_t units = milliseconds / _kPulseUnitMs;
     if (units < _kPulseUnitsMin || units > _kPulseUnitsMax) return false;
     return writeStagedValue(CMD_SET_TOGGLE_TIME, (uint8_t)units, RESP_TOGGLE_TIME_SET);
 }
 
 bool DevLab_GT365xx::readPulseTime(uint16_t &milliseconds) {
-    if (!_verified) return false;
+    if (!ensureVerified()) return false;
     uint8_t units = 0U;
     if (!_ddp.readCommand(_address, CMD_GET_TOGGLE_TIME, &units, 1U, _kConfigReadDelayMs) ||
         units < _kPulseUnitsMin || units > _kPulseUnitsMax) {
@@ -128,7 +128,7 @@ bool DevLab_GT365xx::readPulseTime(uint16_t &milliseconds) {
 }
 
 bool DevLab_GT365xx::sendLedCommand(uint8_t command, uint8_t ackCode) {
-    if (!_verified) return false;
+    if (!ensureVerified()) return false;
     uint8_t ack = 0U;
     if (!_ddp.readCommand(_address, command, &ack, 1U, _kLedAckDelayMs)) {
         return false;
@@ -146,4 +146,95 @@ bool DevLab_GT365xx::ledOff() {
 
 bool DevLab_GT365xx::ledPulse() {
     return sendLedCommand(CMD_USRLED_TOGGLE, RESP_USRLED_TOGGLE);
+}
+
+bool DevLab_GT365xx::ensureVerified(){
+    if(_verified) return true;
+
+    if(!_busReady) return false;
+
+    uint32_t now = millis();
+
+    if(now - _lastVerifyMs < 500) return false;
+
+    _lastVerifyMs = now;
+    
+    return (_verified = _ddp.matchesExpectedDevice(_address, &_info));
+}
+
+
+bool DevLab_GT365xx::changeAddress(uint8_t newAddress){
+    if(newAddress < 0x08 ||  newAddress > 0x77 ) return false;
+
+    if(!ensureVerified())return false;
+
+    if(newAddress == address()) return true;
+
+    if(_bus.ping(newAddress)) return false;
+
+    bool result = _ddp.setI2cAddress(_address,newAddress);
+
+    if(!result){
+        result = _ddp.matchesExpectedDevice(newAddress);
+    }
+
+    if(result) _address = newAddress;
+
+    return result;
+}
+
+bool DevLab_GT365xx::setAddress(uint8_t address){
+    if(address < 0x08 ||  address > 0x77 ) return false;
+
+    _address = address;
+
+    _verified = false;
+
+    _lastVerifyMs = millis() - 500;
+    
+    return ensureVerified();
+}
+
+uint8_t DevLab_GT365xx::findDevices(uint8_t *list, uint8_t maxCount){
+    
+    uint8_t total = 0;
+    
+    if(!_busReady) return 0;
+
+    for(uint8_t address = 0x08U; address <= 0x77U && total < maxCount; ++address){
+        if(_bus.ping(address) && _ddp.matchesExpectedDevice(address)){
+            list[total] = address;
+            total = total + 1;
+        }
+    }
+
+    return total;
+}
+
+bool DevLab_GT365xx::locate() {
+    if (setAddress(_address)) return true;
+
+    // Adopt a sensor found on the bus only when there is no ambiguity.
+    uint8_t found[2];
+    if (findDevices(found, 2U) != 1U) return false;
+    return setAddress(found[0]);
+}
+
+bool DevLab_GT365xx::resetFactoryAddress() {
+    if (!ensureVerified()) return false;
+
+    // Another device already at the factory address would collide.
+    if (_address != kFactoryAddress && _bus.ping(kFactoryAddress)) return false;
+
+    uint8_t ack = 0U;
+    if (!_ddp.readCommand(_address, CMD_RESET_FACTORY, &ack, 1U, _kFactoryResetDelayMs) ||
+        (ack & 0x0FU) != RESP_FACTORY_RESET) {
+        return false;
+    }
+
+    // The restored address takes effect after a restart.
+    if (!_ddp.reset(_address)) return false;
+    delay(_kRestartDelayMs);
+
+    return setAddress(kFactoryAddress);
 }
