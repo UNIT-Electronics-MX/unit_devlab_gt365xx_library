@@ -10,6 +10,7 @@
 | `led/userLed` | Turn the built-in indicator LED on and off, fire a timed pulse and set the pulse time from Serial. |
 | `i2c/sensorChangeAddress` | Change, restore and search the sensor address with `DevLab_GT365xx`. |
 | `i2c/twoSensors` | Read two sensors on the same bus. |
+| `network/lightSensorNetwork` | Network of light sensors with an OLED. |
 | `i2c/changeAddress` | Interactively change the address of a GT36537 DDP node with `DevLabDDP`. |
 | `i2c/i2c_scanner` | List the addresses that answer on the bus. |
 
@@ -48,6 +49,25 @@ address and, if the sensor is not there, searches the bus.
 2. Connect the second sensor, which stays at `0x26`.
 3. Run `twoSensors`. It prints both readings every 500 ms. Send `a` or `b` to
    light the LED of that sensor.
+
+## lightSensorNetwork
+
+| Device | Address |
+|---|---|
+| GT36537 (GT1 to GT4) | `0x2A`, `0x25`, `0x2C`, `0x26` |
+| TSL2591 | `0x29` (also answers at `0x28`) |
+| VEML7700 | `0x10` |
+| SSD1306 OLED | `0x3C` |
+
+Requires the Adafruit SSD1306, Adafruit GFX Library, Devlab_TSL2591 and
+DevLab_VEML7700 libraries. Give each GT36537 its address before connecting them
+together, or change the addresses in `gt[]` to match yours.
+
+The screen and Serial show the four readings and both lux values every 500 ms.
+Send `1` to `4` to light the LED of a GT36537, or `s` to list the bus.
+
+The bus runs at 100 kHz. With all seven devices connected, 400 kHz was not
+reliable for the TSL2591 and VEML7700.
 
 ## changeAddress
 

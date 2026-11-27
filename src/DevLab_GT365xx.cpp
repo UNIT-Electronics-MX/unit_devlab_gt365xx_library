@@ -41,7 +41,7 @@ bool DevLab_GT365xx::readRaw(uint16_t &rawValue) {
     if (!ensureVerified()) return false;
 
     uint8_t bytes[2];
-    if (!_ddp.readCommand(_address, CMD_READ_ADC0, bytes, 2U,_kAdcResponseDelayMs)) {
+    if (!query(CMD_READ_ADC0, bytes, 2U,_kAdcResponseDelayMs)) {
         return false;
     }
     rawValue = (uint16_t)bytes[0] | ((uint16_t)bytes[1] << 8);
@@ -77,12 +77,12 @@ bool DevLab_GT365xx::validAveraging(uint8_t samples) {
 
 bool DevLab_GT365xx::writeStagedValue(uint8_t selector, uint8_t value, uint8_t ackCode) {
     uint8_t ack = 0U;
-    if (!_ddp.readCommand(_address, selector, &ack, 1U, _kStageAckDelayMs) ||
+    if (!query(selector, &ack, 1U, _kStageAckDelayMs) ||
         (ack & 0x0FU) != ackCode) {
         return false;
     }
     ack = 0U;
-    if (!_ddp.readCommand(_address, value, &ack, 1U, _kStoreAckDelayMs) ||
+    if (!query(value, &ack, 1U, _kStoreAckDelayMs) ||
         (ack & 0x0FU) != ackCode) {
         return false;
     }
@@ -101,7 +101,7 @@ bool DevLab_GT365xx::setAveraging(uint8_t samples, bool waitForFill) {
 bool DevLab_GT365xx::readAveraging(uint8_t &samples) {
     if (!ensureVerified()) return false;
     uint8_t value = 0U;
-    if (!_ddp.readCommand(_address, CMD_GET_ADC_AVERAGING, &value, 1U, _kConfigReadDelayMs) ||
+    if (!query(CMD_GET_ADC_AVERAGING, &value, 1U, _kConfigReadDelayMs) ||
         !validAveraging(value)) {
         return false;
     }
@@ -119,7 +119,7 @@ bool DevLab_GT365xx::setPulseTime(uint16_t milliseconds) {
 bool DevLab_GT365xx::readPulseTime(uint16_t &milliseconds) {
     if (!ensureVerified()) return false;
     uint8_t units = 0U;
-    if (!_ddp.readCommand(_address, CMD_GET_TOGGLE_TIME, &units, 1U, _kConfigReadDelayMs) ||
+    if (!query(CMD_GET_TOGGLE_TIME, &units, 1U, _kConfigReadDelayMs) ||
         units < _kPulseUnitsMin || units > _kPulseUnitsMax) {
         return false;
     }
@@ -130,7 +130,7 @@ bool DevLab_GT365xx::readPulseTime(uint16_t &milliseconds) {
 bool DevLab_GT365xx::sendLedCommand(uint8_t command, uint8_t ackCode) {
     if (!ensureVerified()) return false;
     uint8_t ack = 0U;
-    if (!_ddp.readCommand(_address, command, &ack, 1U, _kLedAckDelayMs)) {
+    if (!query(command, &ack, 1U, _kLedAckDelayMs)) {
         return false;
     }
     return (ack & 0x0FU) == ackCode;
@@ -227,7 +227,7 @@ bool DevLab_GT365xx::resetFactoryAddress() {
     if (_address != kFactoryAddress && _bus.ping(kFactoryAddress)) return false;
 
     uint8_t ack = 0U;
-    if (!_ddp.readCommand(_address, CMD_RESET_FACTORY, &ack, 1U, _kFactoryResetDelayMs) ||
+    if (!query(CMD_RESET_FACTORY, &ack, 1U, _kFactoryResetDelayMs) ||
         (ack & 0x0FU) != RESP_FACTORY_RESET) {
         return false;
     }
@@ -238,3 +238,9 @@ bool DevLab_GT365xx::resetFactoryAddress() {
 
     return setAddress(kFactoryAddress);
 }
+
+ bool DevLab_GT365xx::query(uint8_t command, uint8_t *data, uint8_t length, uint16_t delayMs){
+    if(_ddp.readCommand(_address, command, data, length, delayMs)) return true;
+    _verified = false;
+    return false;
+ }

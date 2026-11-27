@@ -219,6 +219,7 @@ void setup() {
 | `led/userLed` | 115200 | Controls the indicator LED and its pulse time. |
 | `i2c/sensorChangeAddress` | 115200 | Changes, restores and searches the sensor address, and remembers it in the master. |
 | `i2c/twoSensors` | 115200 | Reads two sensors on the same bus. |
+| `network/lightSensorNetwork` | 115200 | Four GT36537, a TSL2591 and a VEML7700 on one bus, shown on an SSD1306 OLED. |
 | `i2c/changeAddress` | 115200 | Scans the bus and changes the address using `DevLabDDP` directly. |
 | `i2c/i2c_scanner` | 115200 | Lists the addresses that answer on the bus. |
 
@@ -284,6 +285,8 @@ DevLab_GT365xx/
 │   │   ├── i2c_scanner/
 │   │   ├── sensorChangeAddress/
 │   │   └── twoSensors/
+│   ├── network/
+│   │   └── lightSensorNetwork/
 │   ├── led/
 │   │   └── userLed/
 │   └── light/

@@ -137,7 +137,7 @@ public:
     // is written and acknowledged again once the device has stored it.
     bool writeStagedValue(uint8_t selector, uint8_t value, uint8_t ackCode);
     static bool validAveraging(uint8_t samples);
-
+    bool query(uint8_t command, uint8_t *data, uint8_t length, uint16_t delayMs);
     // Sends a one-byte LED command and checks the acknowledgement code.
     bool sendLedCommand(uint8_t command, uint8_t ackCode);
 
